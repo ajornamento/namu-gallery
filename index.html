@@ -22,6 +22,7 @@
       <button type="button" id="install" hidden>홈 화면에 추가</button>
     </header>
     <ul id="grid"></ul>
+    <footer class="colophon"><button type="button" id="artist-open" hidden>작가 로그인</button></footer>
     <noscript>이 갤러리를 보려면 JavaScript가 필요합니다.</noscript>
   </main>
 
@@ -41,6 +42,18 @@
 
     <aside id="palette" hidden aria-label="색 팔레트"></aside>
 
+    <aside id="note" hidden aria-label="작가의 말">
+      <p id="note-text"></p>
+      <div id="note-editor" hidden>
+        <textarea id="note-input" rows="4" maxlength="2000" placeholder="이 작품에 대한 작가의 말을 적어 주세요." aria-label="작가의 말 쓰기"></textarea>
+        <div class="group">
+          <span id="note-status" role="status"></span>
+          <button type="button" id="note-delete">지우기</button>
+          <button type="button" id="note-save">저장</button>
+        </div>
+      </div>
+    </aside>
+
     <footer class="tools">
       <div class="group" role="group" aria-label="확대">
         <button type="button" data-zoom="out" aria-label="축소">−</button>
@@ -55,6 +68,7 @@
         <button type="button" data-view="flip" aria-pressed="false">좌우 반전</button>
         <button type="button" data-view="upside" aria-pressed="false">거꾸로</button>
         <button type="button" data-view="turn">90° 회전</button>
+        <button type="button" id="note-toggle" aria-pressed="false" hidden>작가의 말</button>
         <button type="button" id="palette-toggle" aria-pressed="false">색 팔레트</button>
         <a class="button" id="compare-link" href="#c">비교</a>
       </div>
@@ -95,8 +109,18 @@
     <form method="dialog"><button>닫기</button></form>
   </dialog>
 
+  <dialog id="artist-dialog" aria-labelledby="artist-title">
+    <h2 id="artist-title">작가 로그인</h2>
+    <p id="artist-message" role="status"></p>
+    <button type="button" id="artist-login">Google 계정으로 로그인</button>
+    <button type="button" id="artist-logout" hidden>로그아웃</button>
+    <form method="dialog"><button>닫기</button></form>
+  </dialog>
+
   <script src="works.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="viewer.js"></script>
+  <script src="notes.js"></script>
   <script src="app.js"></script>
   <script src="install.js"></script>
 </body>

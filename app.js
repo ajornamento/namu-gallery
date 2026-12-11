@@ -123,6 +123,7 @@
       return cell;
     }));
     resetRoomView();
+    Notes.show(work);
     viewer.load(work);
   }
 
@@ -197,7 +198,8 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT') return;
+    // 글을 쓰거나 목록을 고르는 중에는 화살표 키 등을 가로채지 않는다.
+    if (e.ctrlKey || e.metaKey || e.altKey || ['SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (e.key === 'Escape' && !gallery.hidden) return;
     if (e.key === 'Escape') location.hash = '';
     else if (room.hidden) return;

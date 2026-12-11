@@ -66,7 +66,40 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
 #grid .date { display: block; margin-left: 0; }
 .date { margin-left: .5em; font-size: .85em; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-#install-guide {
+/* 작가의 말 */
+.colophon { text-align: center; margin-top: 56px; }
+.colophon button { font-size: 13px; color: var(--muted); background: none; }
+#note {
+  flex: none;
+  align-self: center;
+  width: min(640px, calc(100% - 24px));
+  max-height: 38%;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#note-input {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#note .group { justify-content: flex-end; align-items: center; }
+#note-status { margin-right: auto; color: var(--muted); font-size: 13px; }
+
+#artist-dialog form { margin-top: 8px; }
+
+#install-guide, #artist-dialog {
   width: min(360px, calc(100% - 32px));
   padding: 20px;
   color: var(--text);
@@ -75,8 +108,8 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
   border-radius: 12px;
   text-align: center;
 }
-#install-guide::backdrop { background: rgb(0 0 0 / .6); }
-#install-guide h2 { font-size: 18px; }
+#install-guide::backdrop, #artist-dialog::backdrop { background: rgb(0 0 0 / .6); }
+#install-guide h2, #artist-dialog h2 { font-size: 18px; }
 #install-guide small { display: block; color: var(--muted); margin-bottom: 16px; }
 
 /* 감상 · 비교 */
