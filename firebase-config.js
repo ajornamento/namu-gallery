@@ -1,12 +1,9 @@
-// '작가의 말'에 쓰는 Firebase 프로젝트 설정. null 이면 이 기능은 숨겨진다.
-// Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)에 나오는 firebaseConfig 값을 아래처럼 넣는다.
-//
-// window.FIREBASE_CONFIG = {
-//   apiKey: '...',
-//   authDomain: '....firebaseapp.com',
-//   projectId: '...',
-//   appId: '...',
-// };
-//
-// 이 값들은 공개되어도 되는 값이다. 누가 쓸 수 있는지는 firestore.rules 가 정한다.
-window.FIREBASE_CONFIG = null;
+// Firebase 웹 앱 설정값. 공개되어도 되는 값이며, 글쓰기 권한은 Firestore 규칙이 막습니다.
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCmohr5vBYsqA-tDFOsqU_3NC0WPs-uZBw",
+  authDomain: "namu-gallery.firebaseapp.com",
+  projectId: "namu-gallery",
+  storageBucket: "namu-gallery.firebasestorage.app",
+  messagingSenderId: "1022592341313",
+  appId: "1:1022592341313:web:0fd7ea6c2200d011f33dc0"
+};
