@@ -1,6 +1,6 @@
 // 화면 전환: '' 목록, #w=<id> 감상, #c 또는 #c=<id>,<id> 비교
 (() => {
-  const { works, series } = window.GALLERY;
+  const { works, series, categories = [] } = window.GALLERY;
   const byId = new Map(works.map((w) => [w.id, w]));
   const $ = (sel) => document.querySelector(sel);
 
@@ -42,6 +42,55 @@
     $('#grid').append(li);
   }
 
+  // ---- 분류: 갈래마다 하나씩 고르고, 갈래끼리는 모두 만족하는 작품만 보여준다. ----
+  const picked = categories.map(() => null);
+  let shown = works; // 감상 화면의 이전·다음도 이 목록을 따라간다.
+  const chips = [];
+  const matches = (work, skip) => picked.every((item, i) => i === skip || !item || item.ids.includes(work.id));
+
+  function filter() {
+    shown = works.filter((w) => matches(w));
+    const visible = new Set(shown.map((w) => w.id));
+    works.forEach((w, i) => { $('#grid').children[i].hidden = !visible.has(w.id); });
+    for (const { button, item, axis, count } of chips) {
+      // 이 칩을 눌렀을 때 남는 점수. 하나도 없으면 누를 수 없다.
+      const n = works.filter((w) => item.ids.includes(w.id) && matches(w, axis)).length;
+      count.textContent = n;
+      button.disabled = n === 0 && picked[axis] !== item;
+      button.setAttribute('aria-pressed', picked[axis] === item);
+    }
+    $('#result span').textContent = `${shown.length}점`;
+    $('#result button').hidden = picked.every((item) => !item);
+  }
+
+  categories.forEach(({ name, items }, axis) => {
+    const row = document.createElement('div');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', name);
+    const title = document.createElement('b');
+    title.textContent = name;
+    const list = document.createElement('div');
+    for (const item of items) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const count = document.createElement('small');
+      button.append(item.label, count);
+      button.addEventListener('click', () => {
+        picked[axis] = picked[axis] === item ? null : item;
+        filter();
+      });
+      chips.push({ button, item, axis, count });
+      list.append(button);
+    }
+    row.append(title, list);
+    $('#filters').append(row);
+  });
+  $('#result button').addEventListener('click', () => {
+    picked.fill(null);
+    filter();
+  });
+  filter();
+
   // ---- 시선 바꾸기 (감상·비교 공통) ----
   function bindViews(section, viewers) {
     let view = original();
@@ -65,7 +114,9 @@
   }
 
   // ---- 감상 ----
-  let current = 0;
+  let current = null;
+  // 고른 분류 밖의 작품을 링크로 열었으면 전체에서 넘긴다.
+  const sequence = () => (shown.includes(current) ? shown : works);
   const walkButton = $('#walk');
   const viewer = new Viewer($('#canvas'), {
     minimap: true,
@@ -75,7 +126,8 @@
   const resetRoomView = bindViews(room, [viewer]);
 
   function go(dir) {
-    const next = works[(current + dir + works.length) % works.length];
+    const list = sequence();
+    const next = list[(list.indexOf(current) + dir + list.length) % list.length];
     // 작품을 넘길 때는 방문 기록을 쌓지 않는다.
     location.replace(`#w=${next.id}`);
   }
@@ -106,10 +158,10 @@
   });
 
   function showWork(work) {
-    current = works.indexOf(work);
+    current = work;
     $('#title').textContent = work.title;
     if (work.date) $('#title').append(dateTag(work.date));
-    $('#count').textContent = `${current + 1} / ${works.length}`;
+    $('#count').textContent = `${sequence().indexOf(work) + 1} / ${sequence().length}`;
     $('#compare-link').href = `#c=${work.id},${partnerOf(work.id)}`;
     paletteBox.replaceChildren(...work.palette.map(({ color, ratio }) => {
       const cell = document.createElement('div');
