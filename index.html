@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Namu의 그림을 여러 시선으로 감상하는 갤러리">
+  <meta name="theme-color" content="#141312">
+  <title>Namu 갤러리</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Namu 갤러리">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="gallery">
+    <header class="masthead">
+      <h1>Namu 갤러리</h1>
+      <p>가까이서, 멀리서, 뒤집어서. 한 점을 여러 시선으로 봅니다.</p>
+      <a class="button" href="#c">나란히 비교</a>
+      <button type="button" id="install" hidden>홈 화면에 추가</button>
+    </header>
+    <ul id="grid"></ul>
+    <noscript>이 갤러리를 보려면 JavaScript가 필요합니다.</noscript>
+  </main>
+
+  <section id="room" hidden aria-label="작품 감상">
+    <header class="bar">
+      <a class="button" href="#">← 목록</a>
+      <h2 id="title" tabindex="-1"></h2>
+      <span id="count"></span>
+      <button type="button" id="fullscreen">전체화면</button>
+    </header>
+
+    <div class="stage">
+      <div id="canvas" class="canvas"></div>
+      <button type="button" class="nav prev" id="prev" aria-label="이전 작품">‹</button>
+      <button type="button" class="nav next" id="next" aria-label="다음 작품">›</button>
+    </div>
+
+    <aside id="palette" hidden aria-label="색 팔레트"></aside>
+
+    <footer class="tools">
+      <div class="group" role="group" aria-label="확대">
+        <button type="button" data-zoom="out" aria-label="축소">−</button>
+        <button type="button" data-zoom="fit">맞춤</button>
+        <button type="button" data-zoom="in" aria-label="확대">＋</button>
+        <button type="button" id="walk" aria-pressed="false">천천히 거닐기</button>
+      </div>
+      <div class="group" role="group" aria-label="다른 시선">
+        <button type="button" data-view="original">원본</button>
+        <button type="button" data-view="gray" aria-pressed="false">명암</button>
+        <button type="button" data-view="blur" aria-pressed="false">멀리서</button>
+        <button type="button" data-view="flip" aria-pressed="false">좌우 반전</button>
+        <button type="button" data-view="upside" aria-pressed="false">거꾸로</button>
+        <button type="button" data-view="turn">90° 회전</button>
+        <button type="button" id="palette-toggle" aria-pressed="false">색 팔레트</button>
+        <a class="button" id="compare-link" href="#c">비교</a>
+      </div>
+    </footer>
+  </section>
+
+  <section id="compare" hidden aria-label="나란히 비교">
+    <header class="bar">
+      <a class="button" href="#">← 목록</a>
+      <h2>나란히 비교</h2>
+    </header>
+    <div id="series" class="series"></div>
+    <div class="pair">
+      <figure>
+        <select aria-label="첫 번째 작품"></select>
+        <div class="canvas"></div>
+      </figure>
+      <figure>
+        <select aria-label="두 번째 작품"></select>
+        <div class="canvas"></div>
+      </figure>
+    </div>
+    <footer class="tools">
+      <div class="group" role="group" aria-label="두 작품에 함께 적용">
+        <button type="button" data-view="original">원본</button>
+        <button type="button" data-view="gray" aria-pressed="false">명암</button>
+        <button type="button" data-view="blur" aria-pressed="false">멀리서</button>
+        <button type="button" data-view="flip" aria-pressed="false">좌우 반전</button>
+        <button type="button" data-view="upside" aria-pressed="false">거꾸로</button>
+      </div>
+    </footer>
+  </section>
+
+  <dialog id="install-guide" aria-labelledby="install-title">
+    <h2 id="install-title">홈 화면에 추가</h2>
+    <p></p>
+    <small>카카오톡 같은 앱 안에서 열었다면 먼저 Safari나 Chrome으로 열어 주세요.</small>
+    <form method="dialog"><button>닫기</button></form>
+  </dialog>
+
+  <script src="works.js"></script>
+  <script src="viewer.js"></script>
+  <script src="app.js"></script>
+  <script src="install.js"></script>
+</body>
+</html>

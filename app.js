@@ -1,0 +1,213 @@
+// 화면 전환: '' 목록, #w=<id> 감상, #c 또는 #c=<id>,<id> 비교
+(() => {
+  const { works, series } = window.GALLERY;
+  const byId = new Map(works.map((w) => [w.id, w]));
+  const $ = (sel) => document.querySelector(sel);
+
+  const gallery = $('#gallery');
+  const room = $('#room');
+  const compare = $('#compare');
+  const original = () => ({ rot: 0, flip: false, gray: false, blur: false });
+
+  // 제작 날짜를 아는 작품에만 붙인다.
+  function dateTag(date) {
+    const tag = document.createElement('small');
+    tag.className = 'date';
+    tag.textContent = date;
+    return tag;
+  }
+  const label = (work) => (work.date ? `${work.title} (${work.date})` : work.title);
+
+  // ---- 목록 ----
+  for (const work of works) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `#w=${work.id}`;
+    const frame = document.createElement('div');
+    frame.className = 'frame';
+    const img = document.createElement('img');
+    img.src = `images/thumb/${work.id}.webp`;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.width = work.width;
+    img.height = work.height;
+    img.style.height = 'auto';
+    img.style.width = work.width >= work.height ? '100%' : `${(work.width / work.height) * 100}%`;
+    const name = document.createElement('span');
+    name.textContent = work.title;
+    if (work.date) name.append(dateTag(work.date));
+    frame.append(img);
+    a.append(frame, name);
+    li.append(a);
+    $('#grid').append(li);
+  }
+
+  // ---- 시선 바꾸기 (감상·비교 공통) ----
+  function bindViews(section, viewers) {
+    let view = original();
+    const buttons = section.querySelectorAll('[data-view]');
+    const apply = (next) => {
+      view = next;
+      viewers.forEach((v) => v.setView(view));
+      const pressed = { gray: view.gray, blur: view.blur, flip: view.flip, upside: view.rot === 180 };
+      buttons.forEach((b) => {
+        if (b.dataset.view in pressed) b.setAttribute('aria-pressed', pressed[b.dataset.view]);
+      });
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      const name = b.dataset.view;
+      if (name === 'original') apply(original());
+      else if (name === 'upside') apply({ ...view, rot: view.rot === 180 ? 0 : 180 });
+      else if (name === 'turn') apply({ ...view, rot: (view.rot + 90) % 360 });
+      else apply({ ...view, [name]: !view[name] });
+    }));
+    return () => apply(original());
+  }
+
+  // ---- 감상 ----
+  let current = 0;
+  const walkButton = $('#walk');
+  const viewer = new Viewer($('#canvas'), {
+    minimap: true,
+    onSwipe: (dir) => go(dir),
+    onWalkChange: (on) => walkButton.setAttribute('aria-pressed', on),
+  });
+  const resetRoomView = bindViews(room, [viewer]);
+
+  function go(dir) {
+    const next = works[(current + dir + works.length) % works.length];
+    // 작품을 넘길 때는 방문 기록을 쌓지 않는다.
+    location.replace(`#w=${next.id}`);
+  }
+
+  $('#prev').addEventListener('click', () => go(-1));
+  $('#next').addEventListener('click', () => go(1));
+  walkButton.addEventListener('click', () => viewer.toggleWalk());
+  room.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.zoom === 'fit') viewer.reset();
+    else viewer.zoomBy(b.dataset.zoom === 'in' ? 1.5 : 1 / 1.5);
+  }));
+
+  const paletteBox = $('#palette');
+  const paletteButton = $('#palette-toggle');
+  paletteButton.addEventListener('click', () => {
+    paletteBox.hidden = !paletteBox.hidden;
+    paletteButton.setAttribute('aria-pressed', !paletteBox.hidden);
+  });
+
+  const fullscreen = $('#fullscreen');
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else room.requestFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.textContent = document.fullscreenElement ? '전체화면 끝내기' : '전체화면';
+  });
+
+  function showWork(work) {
+    current = works.indexOf(work);
+    $('#title').textContent = work.title;
+    if (work.date) $('#title').append(dateTag(work.date));
+    $('#count').textContent = `${current + 1} / ${works.length}`;
+    $('#compare-link').href = `#c=${work.id},${partnerOf(work.id)}`;
+    paletteBox.replaceChildren(...work.palette.map(({ color, ratio }) => {
+      const cell = document.createElement('div');
+      cell.style.flex = `${ratio} 1 0`;
+      cell.title = `${color} · ${Math.round(ratio * 100)}%`;
+      const swatch = document.createElement('b');
+      swatch.style.background = color;
+      const label = document.createElement('small');
+      label.textContent = `${Math.round(ratio * 100)}%`;
+      cell.append(swatch, label);
+      return cell;
+    }));
+    resetRoomView();
+    viewer.load(work);
+  }
+
+  // ---- 비교 ----
+  const selects = [...compare.querySelectorAll('select')];
+  const pair = [...compare.querySelectorAll('.canvas')].map((el) => new Viewer(el));
+  const resetCompareView = bindViews(compare, pair);
+
+  function partnerOf(id) {
+    const group = series.find((g) => g.includes(id));
+    if (group) return group[(group.indexOf(id) + 1) % group.length];
+    return works[(works.findIndex((w) => w.id === id) + 1) % works.length].id;
+  }
+
+  for (const select of selects) {
+    for (const work of works) select.add(new Option(label(work), work.id));
+    select.addEventListener('change', () => {
+      location.replace(`#c=${selects[0].value},${selects[1].value}`);
+    });
+  }
+
+  for (const group of series) {
+    // 연작이 셋 이상이면 이웃한 두 점씩 추천한다.
+    for (let i = 0; i + 1 < group.length; i++) {
+      const [a, b] = [group[i], group[i + 1]];
+      const link = document.createElement('button');
+      link.type = 'button';
+      link.textContent = `${byId.get(a).title} ↔ ${byId.get(b).title}`;
+      link.addEventListener('click', () => location.replace(`#c=${a},${b}`));
+      $('#series').append(link);
+    }
+  }
+
+  function showCompare(ids) {
+    const first = byId.get(ids[0]) ?? byId.get(series[0]?.[0]) ?? works[0];
+    const second = byId.get(ids[1]) ?? byId.get(partnerOf(first.id));
+    [first, second].forEach((work, i) => {
+      selects[i].value = work.id;
+      if (pair[i].work !== work) pair[i].load(work);
+    });
+  }
+
+  // ---- 전환 ----
+  let lastSeen = null;
+
+  function route() {
+    const hash = location.hash.slice(1);
+    const work = hash.startsWith('w=') ? byId.get(hash.slice(2)) : null;
+    const comparing = hash === 'c' || hash.startsWith('c=');
+    const wasComparing = !compare.hidden;
+    viewer.stopWalk();
+    if (!work && document.fullscreenElement) document.exitFullscreen();
+
+    gallery.hidden = Boolean(work) || comparing;
+    room.hidden = !work;
+    compare.hidden = !comparing;
+    document.title = work ? `${work.title} · Namu 갤러리` : 'Namu 갤러리';
+
+    if (work) {
+      showWork(work);
+      if (!room.contains(document.activeElement)) $('#title').focus();
+      lastSeen = work.id;
+    } else if (comparing) {
+      if (!wasComparing) resetCompareView();
+      showCompare(hash.slice(2).split(','));
+    } else if (lastSeen) {
+      // 목록으로 돌아오면 보던 작품 자리로.
+      const link = $(`#grid a[href="#w=${lastSeen}"]`);
+      link.scrollIntoView({ block: 'center' });
+      link.focus({ preventScroll: true });
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT') return;
+    if (e.key === 'Escape' && !gallery.hidden) return;
+    if (e.key === 'Escape') location.hash = '';
+    else if (room.hidden) return;
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === 'ArrowRight') go(1);
+    else if (e.key === '+' || e.key === '=') viewer.zoomBy(1.5);
+    else if (e.key === '-') viewer.zoomBy(1 / 1.5);
+    else if (e.key === '0') viewer.reset();
+  });
+
+  window.addEventListener('hashchange', route);
+  route();
+})();
