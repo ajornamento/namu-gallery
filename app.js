@@ -19,6 +19,12 @@
   const label = (work) => (work.date ? `${work.title} (${work.date})` : work.title);
 
   // ---- 목록 ----
+  const cards = new Map(); // id → { li, name }
+  function setName(element, work) {
+    element.textContent = work.title;
+    if (work.date) element.append(dateTag(work.date));
+  }
+
   for (const work of works) {
     const li = document.createElement('li');
     const a = document.createElement('a');
@@ -34,8 +40,8 @@
     img.style.height = 'auto';
     img.style.width = work.width >= work.height ? '100%' : `${(work.width / work.height) * 100}%`;
     const name = document.createElement('span');
-    name.textContent = work.title;
-    if (work.date) name.append(dateTag(work.date));
+    setName(name, work);
+    cards.set(work.id, { li, name });
     frame.append(img);
     a.append(frame, name);
     li.append(a);
@@ -51,7 +57,7 @@
   function filter() {
     shown = works.filter((w) => matches(w));
     const visible = new Set(shown.map((w) => w.id));
-    works.forEach((w, i) => { $('#grid').children[i].hidden = !visible.has(w.id); });
+    for (const [id, { li }] of cards) li.hidden = !visible.has(id);
     for (const { button, item, axis, count } of chips) {
       // 이 칩을 눌렀을 때 남는 점수. 하나도 없으면 누를 수 없다.
       const n = works.filter((w) => item.ids.includes(w.id) && matches(w, axis)).length;
@@ -63,28 +69,48 @@
     $('#result button').hidden = picked.every((item) => !item);
   }
 
-  categories.forEach(({ name, items }, axis) => {
-    const row = document.createElement('div');
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', name);
-    const title = document.createElement('b');
-    title.textContent = name;
-    const list = document.createElement('div');
-    for (const item of items) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      const count = document.createElement('small');
-      button.append(item.label, count);
-      button.addEventListener('click', () => {
-        picked[axis] = picked[axis] === item ? null : item;
-        filter();
-      });
-      chips.push({ button, item, axis, count });
-      list.append(button);
-    }
-    row.append(title, list);
-    $('#filters').append(row);
-  });
+  // 연도 갈래는 작가가 날짜를 고칠 수 있으므로 지금 날짜로 다시 만든다.
+  function updateYears() {
+    const axis = categories.findIndex((c) => c.name === '연도');
+    if (axis < 0) return;
+    const year = (w) => w.date?.split('.')[0] ?? '';
+    const years = [...new Set(works.map(year).filter(Boolean))].sort().reverse();
+    if (works.some((w) => !year(w))) years.push('');
+    categories[axis].items = years.map((y) => ({
+      label: y || '연도 모름',
+      ids: works.filter((w) => year(w) === y).map((w) => w.id),
+    }));
+    if (picked[axis]) picked[axis] = categories[axis].items.find((i) => i.label === picked[axis].label) ?? null;
+  }
+
+  function buildFilters() {
+    chips.length = 0;
+    $('#filters').replaceChildren();
+    categories.forEach(({ name, items }, axis) => {
+      const row = document.createElement('div');
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', name);
+      const title = document.createElement('b');
+      title.textContent = name;
+      const list = document.createElement('div');
+      for (const item of items) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const count = document.createElement('small');
+        button.append(item.label, count);
+        button.addEventListener('click', () => {
+          picked[axis] = picked[axis] === item ? null : item;
+          filter();
+        });
+        chips.push({ button, item, axis, count });
+        list.append(button);
+      }
+      row.append(title, list);
+      $('#filters').append(row);
+    });
+  }
+  updateYears();
+  buildFilters();
   $('#result button').addEventListener('click', () => {
     picked.fill(null);
     filter();
@@ -159,8 +185,7 @@
 
   function showWork(work) {
     current = work;
-    $('#title').textContent = work.title;
-    if (work.date) $('#title').append(dateTag(work.date));
+    setName($('#title'), work);
     $('#count').textContent = `${sequence().indexOf(work) + 1} / ${sequence().length}`;
     $('#compare-link').href = `#c=${work.id},${partnerOf(work.id)}`;
     paletteBox.replaceChildren(...work.palette.map(({ color, ratio }) => {
@@ -190,20 +215,31 @@
     return works[(works.findIndex((w) => w.id === id) + 1) % works.length].id;
   }
 
+  function fillSelects() {
+    for (const select of selects) {
+      const { value } = select;
+      select.replaceChildren(...works.map((w) => new Option(label(w), w.id)));
+      if (value) select.value = value;
+    }
+  }
+  fillSelects();
+
   for (const select of selects) {
-    for (const work of works) select.add(new Option(label(work), work.id));
     select.addEventListener('change', () => {
       location.replace(`#c=${selects[0].value},${selects[1].value}`);
     });
   }
 
+  const seriesLinks = [];
+  const pairName = (a, b) => `${byId.get(a).title} ↔ ${byId.get(b).title}`;
   for (const group of series) {
     // 연작이 셋 이상이면 이웃한 두 점씩 추천한다.
     for (let i = 0; i + 1 < group.length; i++) {
       const [a, b] = [group[i], group[i + 1]];
       const link = document.createElement('button');
       link.type = 'button';
-      link.textContent = `${byId.get(a).title} ↔ ${byId.get(b).title}`;
+      link.textContent = pairName(a, b);
+      seriesLinks.push({ link, a, b });
       link.addEventListener('click', () => location.replace(`#c=${a},${b}`));
       $('#series').append(link);
     }
@@ -217,6 +253,26 @@
       if (pair[i].work !== work) pair[i].load(work);
     });
   }
+
+  // ---- 작가가 제목·날짜를 고쳤을 때 ----
+  document.addEventListener('works-changed', () => {
+    works.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+    for (const work of works) {
+      const { li, name } = cards.get(work.id);
+      setName(name, work);
+      $('#grid').append(li);
+    }
+    updateYears();
+    buildFilters();
+    filter();
+    fillSelects();
+    for (const { link, a, b } of seriesLinks) link.textContent = pairName(a, b);
+    if (!room.hidden) {
+      setName($('#title'), current);
+      $('#count').textContent = `${sequence().indexOf(current) + 1} / ${sequence().length}`;
+      document.title = `${current.title} · Namu 갤러리`;
+    }
+  });
 
   // ---- 전환 ----
   let lastSeen = null;
@@ -251,7 +307,7 @@
 
   document.addEventListener('keydown', (e) => {
     // 글을 쓰거나 목록을 고르는 중에는 화살표 키 등을 가로채지 않는다.
-    if (e.ctrlKey || e.metaKey || e.altKey || ['SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || ['SELECT', 'TEXTAREA', 'INPUT'].includes(e.target.tagName)) return;
     if (e.key === 'Escape' && !gallery.hidden) return;
     if (e.key === 'Escape') location.hash = '';
     else if (room.hidden) return;

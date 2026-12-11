@@ -44,7 +44,21 @@
 
     <aside id="palette" hidden aria-label="색 팔레트"></aside>
 
-    <aside id="note" hidden aria-label="작가의 말">
+    <aside id="info" class="sheet" hidden aria-label="작품 정보">
+      <dl id="info-list"></dl>
+      <form id="info-editor" hidden>
+        <label>제목 <input id="info-title" maxlength="100"></label>
+        <label>제작 날짜 <input id="info-date" maxlength="10" placeholder="2025.7.8"></label>
+        <label>크기 <input id="info-size" maxlength="100" placeholder="53 × 45.5 cm"></label>
+        <label>재료·기법 <input id="info-medium" maxlength="100" placeholder="종이에 수채"></label>
+        <div class="group">
+          <span id="info-status" role="status"></span>
+          <button type="submit" id="info-save">저장</button>
+        </div>
+      </form>
+    </aside>
+
+    <aside id="note" class="sheet" hidden aria-label="작가의 말">
       <p id="note-text"></p>
       <div id="note-editor" hidden>
         <textarea id="note-input" rows="4" maxlength="2000" placeholder="이 작품에 대한 작가의 말을 적어 주세요." aria-label="작가의 말 쓰기"></textarea>
@@ -70,6 +84,7 @@
         <button type="button" data-view="flip" aria-pressed="false">좌우 반전</button>
         <button type="button" data-view="upside" aria-pressed="false">거꾸로</button>
         <button type="button" data-view="turn">90° 회전</button>
+        <button type="button" id="info-toggle" aria-pressed="false" hidden>작품 정보</button>
         <button type="button" id="note-toggle" aria-pressed="false" hidden>작가의 말</button>
         <button type="button" id="palette-toggle" aria-pressed="false">색 팔레트</button>
         <a class="button" id="compare-link" href="#c">비교</a>

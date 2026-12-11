@@ -82,10 +82,10 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
   #filters > div > div { flex-wrap: nowrap; overflow-x: auto; min-width: 0; padding: 2px; scrollbar-width: none; }
 }
 
-/* 작가의 말 */
+/* 작품 정보 · 작가의 말 */
 .colophon { text-align: center; margin-top: 56px; }
 .colophon button { font-size: 13px; color: var(--muted); background: none; }
-#note {
+.sheet {
   flex: none;
   align-self: center;
   width: min(640px, calc(100% - 24px));
@@ -98,7 +98,7 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
   border-radius: 8px;
 }
 #note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-#note-input {
+#note-input, #info-editor input {
   display: block;
   width: 100%;
   resize: vertical;
@@ -110,8 +110,13 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
   border: 1px solid var(--line);
   border-radius: 6px;
 }
-#note .group { justify-content: flex-end; align-items: center; }
-#note-status { margin-right: auto; color: var(--muted); font-size: 13px; }
+#info-editor input { margin: 0; min-width: 0; padding: 5px 10px; }
+#info-editor label { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
+#info-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 0; }
+#info-list dt { color: var(--muted); }
+#info-list dd { margin: 0; overflow-wrap: anywhere; }
+.sheet .group { justify-content: flex-end; align-items: center; }
+#note-status, #info-status { margin-right: auto; color: var(--muted); font-size: 13px; }
 
 #artist-dialog form { margin-top: 8px; }
 

@@ -1,4 +1,4 @@
-// 작가의 말. 읽기는 Firestore REST 로 가볍게, 로그인·저장은 작가에게만 Firebase SDK 를 불러서 한다.
+// 작가의 말과 작품 정보. 읽기는 Firestore REST 로 가볍게, 로그인·저장은 작가에게만 Firebase SDK 를 불러서 한다.
 (() => {
   window.Notes = { show() {} };
   const config = window.FIREBASE_CONFIG;
@@ -19,6 +19,15 @@
   const message = $('#artist-message');
   const login = $('#artist-login');
   const logout = $('#artist-logout');
+  const infoToggle = $('#info-toggle');
+  const infoPanel = $('#info');
+  const infoList = $('#info-list');
+  const infoEditor = $('#info-editor');
+  const infoStatus = $('#info-status');
+  const infoSave = $('#info-save');
+  const FIELDS = ['title', 'date', 'size', 'medium'];
+  const LABELS = { date: '제작 날짜', size: '크기', medium: '재료·기법' };
+  const inputs = Object.fromEntries(FIELDS.map((key) => [key, $('#info-' + key)]));
 
   // 마지막으로 받은 글을 저장해 두어, 열자마자 그리고 오프라인에서도 보이게 한다.
   const store = {
@@ -32,19 +41,59 @@
 
   let notes = store.get('namu-notes', {});
   const drafts = new Map(); // 저장 전에 다른 작품으로 넘어가도 쓰던 글이 남는다.
+  const infoDrafts = new Map();
   let work = null;
-  let open = false;
+  let open = null; // 'note' | 'info' | null. 그림이 가려지지 않게 하나만 연다.
   let artist = false;
   let loading = null;
   let firebase = null;
 
+  let info = store.get('namu-info', {});
+  const { works } = window.GALLERY;
+  for (const w of works) w.base = { title: w.title, date: w.date };
+
+  function apply() {
+    for (const w of works) {
+      const own = info[w.id] ?? {};
+      w.title = own.title || w.base.title;
+      w.date = own.date ?? w.base.date; // 빈 글자는 '날짜를 지움'
+    }
+  }
+  apply();
+
+  function changed() {
+    apply();
+    document.dispatchEvent(new Event('works-changed'));
+  }
+
+  function renderInfo() {
+    const own = info[work.id] ?? {};
+    const values = { date: work.date, size: own.size, medium: own.medium };
+    const rows = Object.entries(LABELS).filter(([key]) => values[key]);
+    infoToggle.hidden = !rows.length && !artist;
+    infoToggle.setAttribute('aria-pressed', open === 'info');
+    infoPanel.hidden = infoToggle.hidden || open !== 'info';
+    infoList.hidden = artist;
+    infoList.replaceChildren(...rows.flatMap(([key, name]) => {
+      const term = document.createElement('dt');
+      term.textContent = name;
+      const value = document.createElement('dd');
+      value.textContent = values[key];
+      return [term, value];
+    }));
+    infoEditor.hidden = !artist;
+    const draft = infoDrafts.get(work.id) ?? { ...values, title: work.title };
+    for (const key of FIELDS) inputs[key].value = draft[key] ?? '';
+  }
+
   function render() {
     if (!work) return;
+    renderInfo();
     const saved = notes[work.id] ?? '';
     // 방문객에게는 글이 있는 작품에서만 버튼이 보인다.
     toggle.hidden = !saved && !artist;
-    toggle.setAttribute('aria-pressed', open);
-    panel.hidden = toggle.hidden || !open;
+    toggle.setAttribute('aria-pressed', open === 'note');
+    panel.hidden = toggle.hidden || open !== 'note';
     text.hidden = artist;
     text.textContent = saved;
     editor.hidden = !artist;
@@ -54,41 +103,58 @@
 
   window.Notes = {
     show(next) {
-      if (work !== next) status.textContent = '';
+      if (work !== next) status.textContent = infoStatus.textContent = '';
       work = next;
       render();
     },
   };
 
-  toggle.addEventListener('click', () => {
-    open = !open;
-    render();
-  });
+  for (const [button, name] of [[toggle, 'note'], [infoToggle, 'info']]) {
+    button.addEventListener('click', () => {
+      open = open === name ? null : name;
+      render();
+    });
+  }
 
-  async function refresh() {
-    const url = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/(default)/documents/notes`;
-    const next = {};
+  // 한 모음의 글자 필드를 모두 읽는다. 읽지 못하면 null.
+  async function fetchAll(collection) {
+    const url = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/(default)/documents/${collection}`;
+    const all = {};
     let page = '';
     do {
       const response = await fetch(`${url}?pageSize=300&key=${config.apiKey}${page}`);
-      if (!response.ok) return;
+      if (!response.ok) return null;
       const body = await response.json();
       for (const doc of body.documents ?? []) {
-        next[doc.name.split('/').pop()] = doc.fields?.text?.stringValue ?? '';
+        all[doc.name.split('/').pop()] = Object.fromEntries(Object.entries(doc.fields ?? {})
+          .filter(([, v]) => 'stringValue' in v)
+          .map(([key, v]) => [key, v.stringValue]));
       }
       page = body.nextPageToken ? `&pageToken=${body.nextPageToken}` : '';
     } while (page);
-    notes = next;
+    return all;
+  }
+
+  fetchAll('notes').then((all) => {
+    if (!all) return;
+    notes = Object.fromEntries(Object.entries(all).map(([id, doc]) => [id, doc.text ?? '']));
     store.set('namu-notes', notes);
     render();
-  }
-  refresh().catch(() => {});
+  }).catch(() => {});
+
+  fetchAll('info').then((all) => {
+    if (!all) return;
+    info = all;
+    store.set('namu-info', info);
+    changed();
+    render();
+  }).catch(() => {});
 
   // ---- 작가 로그인 ----
   function showAccount(note) {
     message.textContent = note ?? (artist
-      ? '로그인했습니다. 작품을 열고 "작가의 말"을 누르면 쓸 수 있습니다.'
-      : '작가의 말을 쓰려면 작가 계정으로 로그인하세요.');
+      ? '로그인했습니다. 작품을 열고 "작품 정보"나 "작가의 말"을 누르면 쓸 수 있습니다.'
+      : '작품 정보와 작가의 말을 쓰려면 작가 계정으로 로그인하세요.');
     login.hidden = artist;
     logout.hidden = !artist;
     opener.textContent = artist ? '작가 계정' : '작가 로그인';
@@ -162,38 +228,82 @@
     status.textContent = '';
   });
 
-  async function write(value) {
+  // fields 가 null 이면 지운다. 성공하면 done() 으로 화면 쪽 값을 맞춘다.
+  async function write(collection, fields, { out, buttons, done, message }) {
     const id = work.id;
     if (!navigator.onLine) {
-      status.textContent = '인터넷에 연결된 뒤 다시 시도해 주세요.';
+      out.textContent = '인터넷에 연결된 뒤 다시 시도해 주세요.';
       return;
     }
-    save.disabled = remove.disabled = true;
-    status.textContent = '저장 중…';
+    buttons.forEach((b) => { b.disabled = true; });
+    out.textContent = '저장 중…';
     try {
       const { db, data } = firebase;
-      const target = db.doc(data, 'notes', id);
-      if (value) await db.setDoc(target, { text: value, updatedAt: db.serverTimestamp() });
+      const target = db.doc(data, collection, id);
+      if (fields) await db.setDoc(target, { ...fields, updatedAt: db.serverTimestamp() });
       else await db.deleteDoc(target);
+      done(id);
+      render();
+      if (work.id === id) out.textContent = message;
+    } catch (error) {
+      if (work.id === id) out.textContent = '저장하지 못했습니다. (' + (error.code ?? error.message) + ')';
+    } finally {
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+  }
+
+  const writeNote = (value) => write('notes', value ? { text: value } : null, {
+    out: status,
+    buttons: [save, remove],
+    message: value ? '저장했습니다.' : '지웠습니다.',
+    done(id) {
       if (value) notes[id] = value;
       else delete notes[id];
       drafts.delete(id);
       store.set('namu-notes', notes);
-      render();
-      if (work.id === id) status.textContent = value ? '저장했습니다.' : '지웠습니다.';
-    } catch (error) {
-      status.textContent = `저장하지 못했습니다. (${error.code ?? error.message})`;
-    } finally {
-      save.disabled = remove.disabled = false;
+    },
+  });
+
+  infoEditor.addEventListener('input', () => {
+    infoDrafts.set(work.id, Object.fromEntries(FIELDS.map((key) => [key, inputs[key].value])));
+    infoStatus.textContent = '';
+  });
+
+  infoEditor.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = Object.fromEntries(FIELDS.map((key) => [key, inputs[key].value.trim()]));
+    if (value.date && !/^\d{4}(\.\d{1,2}(\.\d{1,2})?)?$/.test(value.date)) {
+      infoStatus.textContent = '날짜는 2025, 2025.7, 2025.7.8 처럼 적어 주세요.';
+      return;
     }
-  }
+    // 원래 값과 같은 제목·날짜는 저장하지 않는다. 제목을 비우면 원래 제목으로 돌아간다.
+    const own = {};
+    if (value.title && value.title !== work.base.title) own.title = value.title;
+    if (value.date !== (work.base.date ?? '')) own.date = value.date;
+    if (value.size) own.size = value.size;
+    if (value.medium) own.medium = value.medium;
+    const empty = !Object.keys(own).length;
+
+    write('info', empty ? null : own, {
+      out: infoStatus,
+      buttons: [infoSave],
+      message: '저장했습니다.',
+      done(id) {
+        if (empty) delete info[id];
+        else info[id] = own;
+        infoDrafts.delete(id);
+        store.set('namu-info', info);
+        changed();
+      },
+    });
+  });
 
   save.addEventListener('click', () => {
     const value = input.value.trim();
-    if (value) write(value);
+    if (value) writeNote(value);
     else status.textContent = '내용을 입력해 주세요.';
   });
   remove.addEventListener('click', () => {
-    if (confirm('이 작품의 작가의 말을 지울까요?')) write('');
+    if (confirm('이 작품의 작가의 말을 지울까요?')) writeNote('');
   });
 })();
