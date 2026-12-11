@@ -166,6 +166,29 @@
     else viewer.zoomBy(b.dataset.zoom === 'in' ? 1.5 : 1 / 1.5);
   }));
 
+  // ---- 슬라이드쇼: 일정 간격으로 다음 작품으로 넘어간다. ----
+  const slideButton = $('#slideshow');
+  const slideInterval = $('#slide-interval');
+  let slideTimer = null;
+  function scheduleSlide() {
+    clearTimeout(slideTimer);
+    slideTimer = null;
+    if (slideButton.getAttribute('aria-pressed') === 'true') {
+      slideTimer = setTimeout(() => go(1), Number(slideInterval.value) * 1000);
+    }
+  }
+  function setSlideshow(on) {
+    slideButton.setAttribute('aria-pressed', on);
+    slideButton.textContent = on ? '슬라이드쇼 멈춤' : '슬라이드쇼';
+    scheduleSlide();
+  }
+  slideButton.addEventListener('click', () => {
+    const on = slideButton.getAttribute('aria-pressed') !== 'true';
+    setSlideshow(on);
+    if (on && document.fullscreenEnabled && !document.fullscreenElement) room.requestFullscreen().catch(() => {});
+  });
+  slideInterval.addEventListener('change', scheduleSlide);
+
   const paletteBox = $('#palette');
   const paletteButton = $('#palette-toggle');
   paletteButton.addEventListener('click', () => {
@@ -200,6 +223,7 @@
       return cell;
     }));
     resetRoomView();
+    scheduleSlide();
     Notes.show(work);
     viewer.load(work);
   }
@@ -283,6 +307,7 @@
     const comparing = hash === 'c' || hash.startsWith('c=');
     const wasComparing = !compare.hidden;
     viewer.stopWalk();
+    if (!work) setSlideshow(false);
     if (!work && document.fullscreenElement) document.exitFullscreen();
 
     gallery.hidden = Boolean(work) || comparing;
@@ -311,6 +336,7 @@
     if (e.key === 'Escape' && !gallery.hidden) return;
     if (e.key === 'Escape') location.hash = '';
     else if (room.hidden) return;
+    else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); slideButton.click(); }
     else if (e.key === 'ArrowLeft') go(-1);
     else if (e.key === 'ArrowRight') go(1);
     else if (e.key === '+' || e.key === '=') viewer.zoomBy(1.5);
