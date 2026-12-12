@@ -133,6 +133,29 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
 #hidden-status { margin: 0 auto 0 0; }
 #hidden-bar .group { flex: none; }
 
+/* 댓글 */
+#comment-list { list-style: none; margin: 0 0 10px; padding: 0; }
+#comment-list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+#comment-list li.empty { color: var(--muted); border: 0; }
+#comment-list li > div { display: flex; align-items: baseline; gap: 8px; }
+#comment-list small { color: var(--muted); margin-right: auto; }
+#comment-list button { padding: 2px 8px; font-size: 12px; }
+#comment-list p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#comment-name, #comment-text {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#comment-name { max-width: 14em; }
+#comment-text { resize: vertical; }
+#comment-status { margin-right: auto; color: var(--muted); font-size: 13px; }
+
 #artist-dialog form { margin-top: 8px; }
 
 #install-guide, #artist-dialog {

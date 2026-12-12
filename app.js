@@ -228,6 +228,7 @@
     Notes.show(work);
     viewer.load(work);
     Hidden.show(work);
+    Social.show(work);
   }
 
   // ---- 비교 ----

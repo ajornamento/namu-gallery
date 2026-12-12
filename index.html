@@ -48,6 +48,18 @@
       <button type="button" class="nav next" id="next" aria-label="다음 작품">›</button>
     </div>
 
+    <aside id="comments" class="sheet" hidden aria-label="댓글">
+      <ul id="comment-list"></ul>
+      <form id="comment-form">
+        <input id="comment-name" placeholder="닉네임" autocomplete="nickname" aria-label="닉네임">
+        <textarea id="comment-text" rows="2" placeholder="이 작품에 대한 생각을 남겨 주세요." aria-label="댓글 쓰기"></textarea>
+        <div class="group">
+          <span id="comment-status" role="status"></span>
+          <button type="submit" id="comment-send">등록</button>
+        </div>
+      </form>
+    </aside>
+
     <aside id="hidden-bar" class="sheet" hidden aria-label="숨은그림 찾기">
       <p id="hidden-status" role="status"></p>
       <div class="group">
@@ -116,6 +128,8 @@
         <button type="button" data-view="turn">90° 회전</button>
         <button type="button" id="info-toggle" aria-pressed="false" hidden>작품 정보</button>
         <button type="button" id="note-toggle" aria-pressed="false" hidden>작가의 말</button>
+        <button type="button" id="like-toggle" aria-pressed="false" aria-label="좋아요">♡ 0</button>
+        <button type="button" id="comment-toggle" aria-pressed="false">댓글 0</button>
         <button type="button" id="hidden-toggle" aria-pressed="false" hidden>숨은그림 찾기</button>
         <button type="button" id="hidden-edit" aria-pressed="false" hidden>숨은그림 표시</button>
         <button type="button" id="palette-toggle" aria-pressed="false">색 팔레트</button>
@@ -172,6 +186,7 @@
   <script src="notes.js"></script>
   <script src="spots.js"></script>
   <script src="hidden.js"></script>
+  <script src="social.js"></script>
   <script src="app.js"></script>
   <script src="install.js"></script>
 </body>

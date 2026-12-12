@@ -109,6 +109,13 @@
     },
     // 숨은그림 같은 다른 기능이 같은 로그인·저장소를 쓰도록 내어 준다.
     get artist() { return artist; },
+    get user() { return firebase?.session.currentUser ?? null; },
+    // SDK 를 불러 { auth, db, session, data } 를 돌려준다. 저장된 로그인이 복원될 때까지 기다린다.
+    async firebase() {
+      await load();
+      await firebase.session.authStateReady();
+      return firebase;
+    },
     store,
     fetchAll: (collection) => fetchAll(collection),
     async saveDoc(collection, id, fields) {
@@ -182,6 +189,14 @@
       let refusal = null;
       auth.onAuthStateChanged(firebase.session, async (user) => {
         artist = false;
+        // 좋아요·댓글을 위한 익명 방문자는 작가 확인을 하지 않고, 로그아웃시키지도 않는다.
+        if (user?.isAnonymous) {
+          document.dispatchEvent(new Event('auth-changed'));
+          if (store.get('namu-artist', false)) store.set('namu-artist', false);
+          render();
+          document.dispatchEvent(new Event('artist-changed'));
+          return;
+        }
         if (user) {
           try {
             // 규칙상 작가만 읽을 수 있는 자리를 읽어 보아 작가인지 확인한다.
@@ -200,6 +215,7 @@
         showAccount(artist ? null : refusal);
         render();
         document.dispatchEvent(new Event('artist-changed'));
+        document.dispatchEvent(new Event('auth-changed'));
       });
     })().catch((error) => {
       loading = null;
