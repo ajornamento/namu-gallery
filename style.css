@@ -122,6 +122,17 @@ button[aria-pressed="true"] { background: var(--accent); border-color: var(--acc
 .sheet .group { justify-content: flex-end; align-items: center; }
 #note-status, #info-status { margin-right: auto; color: var(--muted); font-size: 13px; }
 
+/* 숨은그림 찾기 */
+.canvas > .marks { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.marks i { position: absolute; translate: -50% -50%; border-radius: 50%; box-sizing: border-box; border: calc(3px / var(--s, 1)) solid; }
+.marks .found { border-color: #7bd88f; background: rgb(123 216 143 / .18); }
+.marks .reveal { border-color: #ffd166; border-style: dashed; }
+.marks .edit { border-color: #ff6b8b; background: rgb(255 107 139 / .2); }
+.canvas.seeking { cursor: crosshair; }
+#hidden-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#hidden-status { margin: 0 auto 0 0; }
+#hidden-bar .group { flex: none; }
+
 #artist-dialog form { margin-top: 8px; }
 
 #install-guide, #artist-dialog {

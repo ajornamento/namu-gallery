@@ -150,6 +150,7 @@
     onWalkChange: (on) => walkButton.setAttribute('aria-pressed', on),
   });
   const resetRoomView = bindViews(room, [viewer]);
+  Hidden.attach(viewer);
 
   function go(dir) {
     const list = sequence();
@@ -226,6 +227,7 @@
     scheduleSlide();
     Notes.show(work);
     viewer.load(work);
+    Hidden.show(work);
   }
 
   // ---- 비교 ----

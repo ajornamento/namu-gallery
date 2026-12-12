@@ -1,7 +1,7 @@
 // 홈 화면에서 열었을 때와 인터넷이 끊겼을 때를 위한 저장소.
 const CACHE = 'namu-gallery';
 const SHELL = [
-  './', 'index.html', 'style.css', 'works.js', 'viewer.js', 'app.js', 'install.js', 'notes.js', 'firebase-config.js',
+  './', 'index.html', 'style.css', 'works.js', 'viewer.js', 'app.js', 'install.js', 'notes.js', 'spots.js', 'hidden.js', 'firebase-config.js',
   'manifest.webmanifest', 'icons/icon-192.png',
 ];
 

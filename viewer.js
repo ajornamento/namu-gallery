@@ -20,6 +20,11 @@ class Viewer {
     this.img.draggable = false;
     el.append(this.img);
 
+    // 그림 위에 얹는 표시(숨은그림 등). 그림과 같은 변환을 받아 그림 좌표로 놓는다.
+    this.layer = document.createElement('div');
+    this.layer.className = 'marks';
+    el.append(this.layer);
+
     if (minimap) {
       this.map = document.createElement('div');
       this.map.className = 'minimap';
@@ -42,6 +47,7 @@ class Viewer {
   load(work) {
     this.stopWalk();
     this.work = work;
+    this.layer.replaceChildren();
     this.zoom = 1;
     this.pan = { x: 0, y: 0 };
     this.pointers.clear();
@@ -60,6 +66,31 @@ class Viewer {
     full.src = `images/view/${id}.webp`;
     if (this.map) this.mapImg.src = `images/thumb/${id}.webp`;
     this.render();
+  }
+
+  // 화면 좌표(중심 기준)를 그림 위의 비율 좌표(0~1)로. 이동·확대·회전·반전을 되돌린다.
+  toImage({ x, y }) {
+    const { scale } = this.metrics();
+    let vx = (x - this.pan.x) / scale;
+    let vy = (y - this.pan.y) / scale;
+    const a = (-this.view.rot * Math.PI) / 180;
+    [vx, vy] = [vx * Math.cos(a) - vy * Math.sin(a), vx * Math.sin(a) + vy * Math.cos(a)];
+    if (this.view.flip) vx = -vx;
+    return { x: vx / this.work.width + 0.5, y: vy / this.work.height + 0.5 };
+  }
+
+  // marks: [{ x, y, r, kind }]  x, y 는 그림 비율, r 은 긴 변에 대한 반지름 비율.
+  setMarks(marks) {
+    const { width, height } = this.work;
+    const side = Math.max(width, height);
+    this.layer.replaceChildren(...marks.map(({ x, y, r, kind }) => {
+      const dot = document.createElement('i');
+      dot.className = kind;
+      dot.style.left = `${x * width}px`;
+      dot.style.top = `${y * height}px`;
+      dot.style.width = dot.style.height = `${r * side * 2}px`;
+      return dot;
+    }));
   }
 
   setView(view) {
@@ -104,9 +135,14 @@ class Viewer {
     const { rot, flip, gray, blur } = this.view;
     const { width, height } = this.work;
 
-    this.img.style.transform =
+    const transform =
       `translate(${cw / 2 + this.pan.x}px, ${ch / 2 + this.pan.y}px) scale(${scale}) ` +
       `rotate(${rot}deg) scaleX(${flip ? -1 : 1}) translate(${-width / 2}px, ${-height / 2}px)`;
+    this.img.style.transform = transform;
+    this.layer.style.width = `${width}px`;
+    this.layer.style.height = `${height}px`;
+    this.layer.style.transform = transform;
+    this.layer.style.setProperty('--s', scale);
 
     const filters = [];
     if (gray) filters.push('grayscale(1)', 'contrast(1.1)');
@@ -209,6 +245,7 @@ class Viewer {
     const dy = end.y - p.start.y;
 
     if (Math.hypot(dx, dy) < 8) {
+      if (this.onTap && this.work) this.onTap(this.toImage(end));
       const last = this.lastTap;
       if (last && e.timeStamp - last.time < 350 && Math.hypot(end.x - last.x, end.y - last.y) < 30) {
         this.zoomAt(this.zoom > 1.02 ? 1 : 2.5, end.x, end.y);

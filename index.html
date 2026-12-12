@@ -48,6 +48,23 @@
       <button type="button" class="nav next" id="next" aria-label="다음 작품">›</button>
     </div>
 
+    <aside id="hidden-bar" class="sheet" hidden aria-label="숨은그림 찾기">
+      <p id="hidden-status" role="status"></p>
+      <div class="group">
+        <button type="button" id="hidden-reveal">정답 보기</button>
+        <button type="button" id="hidden-again">처음부터</button>
+      </div>
+      <div id="hidden-tools" class="group" hidden>
+        <select id="hidden-size" aria-label="표시 크기">
+          <option value="small">작게</option>
+          <option value="medium" selected>보통</option>
+          <option value="large">크게</option>
+        </select>
+        <button type="button" id="hidden-clear">모두 지우기</button>
+        <button type="button" id="hidden-save">저장</button>
+      </div>
+    </aside>
+
     <aside id="palette" hidden aria-label="색 팔레트"></aside>
 
     <aside id="info" class="sheet" hidden aria-label="작품 정보">
@@ -99,6 +116,8 @@
         <button type="button" data-view="turn">90° 회전</button>
         <button type="button" id="info-toggle" aria-pressed="false" hidden>작품 정보</button>
         <button type="button" id="note-toggle" aria-pressed="false" hidden>작가의 말</button>
+        <button type="button" id="hidden-toggle" aria-pressed="false" hidden>숨은그림 찾기</button>
+        <button type="button" id="hidden-edit" aria-pressed="false" hidden>숨은그림 표시</button>
         <button type="button" id="palette-toggle" aria-pressed="false">색 팔레트</button>
         <a class="button" id="compare-link" href="#c">비교</a>
       </div>
@@ -151,6 +170,8 @@
   <script src="firebase-config.js"></script>
   <script src="viewer.js"></script>
   <script src="notes.js"></script>
+  <script src="spots.js"></script>
+  <script src="hidden.js"></script>
   <script src="app.js"></script>
   <script src="install.js"></script>
 </body>

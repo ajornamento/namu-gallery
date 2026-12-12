@@ -107,6 +107,17 @@
       work = next;
       render();
     },
+    // 숨은그림 같은 다른 기능이 같은 로그인·저장소를 쓰도록 내어 준다.
+    get artist() { return artist; },
+    store,
+    fetchAll: (collection) => fetchAll(collection),
+    async saveDoc(collection, id, fields) {
+      if (!navigator.onLine) throw new Error('offline');
+      const { db, data } = firebase;
+      const target = db.doc(data, collection, id);
+      if (fields) await db.setDoc(target, { ...fields, updatedAt: db.serverTimestamp() });
+      else await db.deleteDoc(target);
+    },
   };
 
   for (const [button, name] of [[toggle, 'note'], [infoToggle, 'info']]) {
@@ -188,6 +199,7 @@
         store.set('namu-artist', artist);
         showAccount(artist ? null : refusal);
         render();
+        document.dispatchEvent(new Event('artist-changed'));
       });
     })().catch((error) => {
       loading = null;
